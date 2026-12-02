@@ -187,6 +187,57 @@
     ).join('');
   }
 
+  // ---------- 자치구별 요약 (상단 표) ----------
+  const guAll = {};
+  STATIONS.forEach((s) => {
+    const g = (guAll[s.gu] = guAll[s.gu] || { total: 0, sumAll: 0 });
+    g.total++;
+    g.sumAll += s.avg;
+  });
+  let guSort = { key: 'sel', asc: false };
+
+  function renderGuSummary() {
+    const sel = {};
+    selected.forEach((s) => {
+      const g = (sel[s.gu] = sel[s.gu] || { n: 0, sum: 0 });
+      g.n++;
+      g.sum += s.avg;
+    });
+    const rows = Object.keys(guAll).map((gu) => {
+      const a = guAll[gu];
+      const n = (sel[gu] || { n: 0 }).n;
+      return {
+        gu, total: a.total, sel: n, ratio: n / TOTAL,
+        avgAll: a.sumAll / a.total,
+        avgSel: n ? sel[gu].sum / n : null,
+      };
+    });
+    const k = guSort.key;
+    rows.sort((x, y) => {
+      if (k === 'gu') return guSort.asc ? x.gu.localeCompare(y.gu, 'ko') : y.gu.localeCompare(x.gu, 'ko');
+      const xv = x[k] === null ? -1 : x[k], yv = y[k] === null ? -1 : y[k];
+      return (guSort.asc ? xv - yv : yv - xv) || y.sel - x.sel || y.total - x.total;
+    });
+    const maxSel = Math.max(1, ...rows.map((r) => r.sel));
+    $('guTable').querySelector('tbody').innerHTML = rows.map((r) =>
+      `<tr class="${r.sel ? 'has-sel' : ''}"><td>${r.gu}</td><td class="num">${fmt(r.total)}</td>` +
+      `<td class="num"><span class="bar" style="width:${Math.round((r.sel / maxSel) * 40)}px"></span>${r.sel}</td>` +
+      `<td class="num">${r.sel ? (r.ratio * 100).toFixed(0) + '%' : '-'}</td>` +
+      `<td class="num">${fmt(r.avgAll, 1)}</td><td class="num">${r.avgSel === null ? '-' : fmt(r.avgSel, 1)}</td></tr>`
+    ).join('');
+    const totAll = STATIONS.reduce((a, s) => a + s.avg, 0) / STATIONS.length;
+    const totSel = selected.length ? selected.reduce((a, s) => a + s.avg, 0) / selected.length : null;
+    $('guTable').querySelector('tfoot').innerHTML =
+      `<tr><td>합계/평균</td><td class="num">${fmt(STATIONS.length)}</td><td class="num">${selected.length}</td>` +
+      `<td class="num">${selected.length ? '100%' : '-'}</td><td class="num">${fmt(totAll, 1)}</td>` +
+      `<td class="num">${totSel === null ? '-' : fmt(totSel, 1)}</td></tr>`;
+    $('guTable').querySelectorAll('thead th').forEach((th) => {
+      const on = th.dataset.key === guSort.key;
+      th.classList.toggle('sorted', on);
+      th.classList.toggle('asc', on && guSort.asc);
+    });
+  }
+
   function renderLegend() {
     $('legend').innerHTML =
       CLUSTERS.map((c) => `<div class="legend-item"><span class="dot" style="background:${c.color}"></span>${c.name}</div>`).join('') +
@@ -215,6 +266,7 @@
     renderCards(quota);
     renderGuOptions();
     renderTable();
+    renderGuSummary();
     refreshSliderLabels();
   }
 
@@ -227,6 +279,13 @@
   });
   $('showOthers').addEventListener('change', paintMap);
   $('guSelect').addEventListener('change', renderTable);
+  $('guTable').querySelector('thead').addEventListener('click', (e) => {
+    const th = e.target.closest('th');
+    if (!th) return;
+    const key = th.dataset.key;
+    guSort = { key, asc: guSort.key === key ? !guSort.asc : key === 'gu' };
+    renderGuSummary();
+  });
   $('table').querySelector('tbody').addEventListener('click', (e) => {
     const tr = e.target.closest('tr');
     if (!tr) return;
