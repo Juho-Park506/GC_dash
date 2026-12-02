@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>따릉이 대여소 군집 지도</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>따릉이 대여소 군집 지도</h1>
+    <p>KMeans(표준화) 군집 4개 · 군집별 비중에 따라 일평균 이용건수 상위 대여소 100곳을 선발합니다.</p>
+  </header>
+
+  <main class="layout">
+    <aside class="panel" aria-label="선발 설정">
+      <h2>군집별 선발 비중</h2>
+      <p class="hint">슬라이더로 비중을 조정한 뒤 <b>재계산</b>을 누르세요. 비중 합계는 자동으로 100%로 환산됩니다.</p>
+      <div id="sliders"></div>
+      <div class="sum-row">입력 합계 <b id="sumInput">100</b> → 환산 후 100%</div>
+      <div class="btn-row">
+        <button id="recalc" class="btn primary" type="button">재계산</button>
+        <button id="reset" class="btn" type="button">초기화 (25% 균등)</button>
+      </div>
+      <div id="warn" class="warn" hidden></div>
+
+      <h2>지도 옵션</h2>
+      <label class="check"><input type="checkbox" id="showOthers" checked> 선발되지 않은 대여소도 표시</label>
+      <div id="legend" class="legend"></div>
+    </aside>
+
+    <section class="map-wrap">
+      <div id="map" role="application" aria-label="대여소 지도"></div>
+    </section>
+  </main>
+
+  <section class="summary">
+    <h2>선발 대여소 요약</h2>
+    <div id="cards" class="cards"></div>
+
+    <div class="table-head">
+      <h3>대여소별 이용현황</h3>
+      <label>자치구
+        <select id="guSelect"><option value="">전체</option></select>
+      </label>
+      <span id="rowCount" class="muted"></span>
+    </div>
+    <div class="table-scroll">
+      <table id="table">
+        <thead>
+          <tr>
+            <th>순위</th><th>대여소</th><th>자치구</th><th>군집</th>
+            <th class="num">일평균(건)</th><th class="num">누적(건)</th>
+            <th class="num">출근비중</th><th class="num">퇴근비중</th><th class="num">주말비중</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="muted small">행을 클릭하면 지도에서 해당 대여소로 이동합니다. 순위는 선발된 100곳 안에서의 일평균 기준입니다.</p>
+  </section>
+
+  <footer>데이터: 서울시 따릉이 대여소별 이용 자료(2025-06-01 ~ 2026-06-30) 가공본 · 지도: © Esri, OpenStreetMap contributors</footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
